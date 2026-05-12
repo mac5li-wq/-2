@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>爆款短视频开头生成器</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: #181612;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: linear-gradient(135deg, #f7f2ea 0%, #eef5f2 100%);
+      }
+
+      .app {
+        width: min(920px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 36px 0;
+      }
+
+      .panel {
+        border: 1px solid #ded2c1;
+        border-radius: 8px;
+        background: #fffaf2;
+        box-shadow: 0 18px 48px rgba(54, 39, 22, 0.12);
+      }
+
+      .hero {
+        padding: 28px;
+      }
+
+      h1 {
+        margin: 0 0 22px;
+        font-size: clamp(30px, 5vw, 48px);
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      .form {
+        display: flex;
+        gap: 12px;
+      }
+
+      input {
+        width: 100%;
+        min-height: 54px;
+        border: 1px solid #d8cbbb;
+        border-radius: 8px;
+        background: #fffdf8;
+        color: #181612;
+        padding: 0 16px;
+        font: inherit;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: #126f69;
+        box-shadow: 0 0 0 4px rgba(18, 111, 105, 0.12);
+      }
+
+      button {
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 800;
+      }
+
+      .generate-btn {
+        min-width: 118px;
+        min-height: 54px;
+        color: #fff;
+        background: #e34d32;
+        padding: 0 18px;
+      }
+
+      .generate-btn:hover {
+        background: #bc3824;
+      }
+
+      .output {
+        margin-top: 18px;
+        padding: 20px;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .toolbar h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+
+      .copy-btn {
+        min-height: 38px;
+        color: #126f69;
+        background: rgba(18, 111, 105, 0.11);
+        padding: 0 12px;
+      }
+
+      .result {
+        min-height: 350px;
+        border: 1px solid #e3d8c8;
+        border-radius: 8px;
+        background: #fffdf8;
+        padding: 16px;
+      }
+
+      .empty {
+        display: grid;
+        place-items: center;
+        color: #6d6358;
+        text-align: center;
+        line-height: 1.65;
+      }
+
+      .hook-list {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .hook-card {
+        position: relative;
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 12px;
+        align-items: start;
+        overflow: hidden;
+        border: 1px solid #eadfce;
+        border-radius: 8px;
+        background: #fff7eb;
+        padding: 14px;
+      }
+
+      .number {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 8px;
+        color: #fff;
+        background: #126f69;
+        font-weight: 900;
+      }
+
+      .hook-text {
+        margin: 0;
+        color: #2d2923;
+        font-size: clamp(18px, 2.4vw, 24px);
+        font-weight: 900;
+        line-height: 1.38;
+      }
+
+      .locked .hook-text {
+        filter: blur(5px);
+        opacity: 0.45;
+        user-select: none;
+      }
+
+      .lock-layer {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 250, 242, 0.76);
+      }
+
+      .unlock-btn {
+        min-height: 42px;
+        color: #fff;
+        background: #181612;
+        padding: 0 18px;
+      }
+
+      .unlock-btn:hover {
+        background: #bc3824;
+      }
+
+      .toast {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        transform: translateY(18px);
+        opacity: 0;
+        border-radius: 8px;
+        background: #181612;
+        color: #fff;
+        padding: 12px 14px;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+
+      .toast.show {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      @media (max-width: 620px) {
+        .app {
+          width: min(100% - 24px, 560px);
+          padding: 18px 0;
+        }
+
+        .hero,
+        .output {
+          padding: 18px;
+        }
+
+        .form,
+        .toolbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .generate-btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="panel hero">
+        <h1>爆款短视频开头生成器</h1>
+        <form id="form" class="form">
+          <input id="topic" type="text" placeholder="输入短视频主题，例如：减肥、护肤、职场沟通" required />
+          <button class="generate-btn" type="submit">点击生成</button>
+        </form>
+      </section>
+
+      <section class="panel output">
+        <div class="toolbar">
+          <h2>生成结果</h2>
+          <button id="copyBtn" class="copy-btn" type="button">复制可见内容</button>
+        </div>
+        <div id="result" class="result empty">输入主题后，生成 10 条适合抖音口播的爆款开头。</div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+      const form = document.querySelector("#form");
+      const topicInput = document.querySelector("#topic");
+      const result = document.querySelector("#result");
+      const copyBtn = document.querySelector("#copyBtn");
+      const toast = document.querySelector("#toast");
+
+      let hooks = [];
+      let unlocked = false;
+
+      const templates = [
+        "别再{topic}了。\n你可能从第一步就错了。",
+        "很多人做{topic}没结果。\n不是不努力，是方向反了。",
+        "我发现一个扎心真相。\n{topic}越急，越容易踩坑。",
+        "如果你还在这样{topic}。\n真的会越做越累。",
+        "先别急着学{topic}。\n有个坑，90%的人没发现。",
+        "{topic}最反常识的一点。\n不是多做，而是先停。",
+        "你以为{topic}靠坚持。\n其实靠的是这个小动作。",
+        "讲个实话。\n{topic}失败的人，通常输在这里。",
+        "别被{topic}骗了。\n看起来有效，不代表适合你。",
+        "我以前也不信。\n直到{topic}这件事打脸了我。",
+        "真正懂{topic}的人。\n不会一上来就猛冲。",
+        "{topic}有个隐藏规则。\n知道的人，少走很多弯路。",
+        "为什么你做{topic}总差一点？\n问题可能不在你。",
+        "先记住这句话。\n{topic}最怕用错力。",
+        "今天说点得罪人的。\n大部分{topic}建议都太空了。",
+        "{topic}别只看表面。\n真正拉开差距的是细节。",
+        "你不是不会{topic}。\n你只是少了一个判断标准。",
+        "如果重来一次。\n我做{topic}一定先避开这个坑。",
+        "{topic}最容易翻车的地方。\n不是开始，而是中间。",
+        "别再问{topic}难不难。\n先看你有没有踩这个雷。"
+      ];
+
+      function escapeHTML(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function shuffle(items) {
+        return [...items].sort(() => Math.random() - 0.5);
+      }
+
+      function generateHooks(topic) {
+        return shuffle(templates)
+          .slice(0, 10)
+          .map((template) => template.replaceAll("{topic}", topic));
+      }
+
+      function render() {
+        result.className = "result";
+        result.innerHTML = `
+          <ol class="hook-list">
+            ${hooks
+              .map((hook, index) => {
+                const locked = index >= 3 && !unlocked;
+                return `
+                  <li class="hook-card${locked ? " locked" : ""}">
+                    <span class="number">${index + 1}</span>
+                    <p class="hook-text">${escapeHTML(hook).replaceAll("\n", "<br>")}</p>
+                    ${locked ? '<div class="lock-layer"><button class="unlock-btn" type="button">解锁查看</button></div>' : ""}
+                  </li>
+                `;
+              })
+              .join("")}
+          </ol>
+        `;
+
+        document.querySelectorAll(".unlock-btn").forEach((button) => {
+          button.addEventListener("click", () => {
+            unlocked = true;
+            render();
+            showToast("已解锁全部内容");
+          });
+        });
+      }
+
+      function getVisibleText() {
+        if (!hooks.length) return "";
+        const visible = unlocked ? hooks : hooks.slice(0, 3);
+        return visible.map((hook, index) => `${index + 1}. ${hook.replace(/\n/g, " ")}`).join("\n");
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const helper = document.createElement("textarea");
+          helper.value = text;
+          helper.style.position = "fixed";
+          helper.style.left = "-9999px";
+          document.body.appendChild(helper);
+          helper.select();
+          document.execCommand("copy");
+          helper.remove();
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const topic = topicInput.value.trim().replace(/\s+/g, " ");
+        if (!topic) {
+          showToast("先输入一个主题");
+          return;
+        }
+
+        unlocked = false;
+        hooks = generateHooks(topic);
+        render();
+        showToast("已生成 10 条开头");
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        const text = getVisibleText();
+        if (!text) {
+          showToast("先生成内容");
+          return;
+        }
+
+        await copyText(text);
+        showToast(unlocked ? "已复制全部内容" : "已复制免费内容");
+      });
+    </script>
+  </body>
+</html>
